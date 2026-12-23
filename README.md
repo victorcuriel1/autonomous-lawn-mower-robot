@@ -1,115 +1,69 @@
-# Robot Cortacésped Autónomo
+# Robot cortacésped autónomo
 
-Robot cortacésped autónomo desarrollado mediante una arquitectura distribuida que integra ESP32, Raspberry Pi, ROS2, una aplicación Flutter y módulos de visión artificial.
+> Robot móvil con ROS 2, visión artificial y aplicación móvil para el corte autónomo de césped.
 
-El sistema combina control de bajo nivel, procesamiento de alto nivel, navegación, percepción del entorno y supervisión remota.
+| Materia o contexto | Año | Equipo | Plataforma |
+|---|---|---|---|
+| Robótica II | 2026 | 4 personas | Raspberry Pi 4 + ESP32 |
 
-## Arquitectura del sistema
+<p align="center">
+  <img src="media/robot.jpg" alt="Robot cortacésped autónomo CaptainP" width="480">
+</p>
 
-El proyecto está dividido en cuatro módulos principales:
+## Descripción
 
-### Firmware ESP32
+Prototipo funcional de robot cortacésped, llamado *CaptainP*, que integra navegación, percepción del entorno, control de actuadores y supervisión remota.
 
-El ESP32 se encarga del control de bajo nivel del robot.
+El sistema separa las decisiones de alto nivel, que se ejecutan en una Raspberry Pi 4 con ROS 2, del control en tiempo real de motores y sensores, a cargo de un ESP32.
 
-Entre sus funciones principales se encuentran:
+## Características principales
 
-- Control de motores de tracción
-- Control del motor brushless
-- Sistema de corte
-- Sensores ultrasónicos
-- IMU
-- Monitoreo de batería
-- Buzzer
-- Display
-- Gestión de seguridad
-- Comunicación serial con Raspberry Pi
+- Modos de navegación perimetral, por líneas paralelas, aleatorio y manual.
+- Seguimiento GPS y cerco virtual definido desde la aplicación.
+- Detección de pasto para habilitar el corte y detección de obstáculos por cámara.
+- Aplicación móvil con control manual, mapa, sensores y video en vivo.
+- Parada de emergencia y detección de inclinación, levantamiento y colisión.
 
-El firmware fue desarrollado utilizando C++ y PlatformIO con una arquitectura modular.
+## Arquitectura
 
-### Raspberry Pi / ROS2
+```mermaid
+flowchart LR
+    APP[Aplicación Flutter] <-->|WebSocket| RPI[Raspberry Pi 4: ROS 2]
+    CAM[Cámara] --> RPI
+    GPS[GPS] --> RPI
+    RPI <-->|Serial| ESP[ESP32: control de bajo nivel]
+    ESP --> ACT[Tracción, cuchilla y trimmer]
+    SEN[Ultrasonidos, IMU y batería] --> ESP
+```
 
-La Raspberry Pi actúa como computadora principal del robot y ejecuta los nodos ROS2 encargados de la coordinación del sistema.
+| Paquete ROS 2 | Función |
+|---|---|
+| `pkg_esp32_bridge` | Comunicación serial con el ESP32 |
+| `pkg_navegacion` | Modos de navegación, cerco virtual y seguimiento GPS |
+| `pkg_vision` | Cámara, detección de pasto y de obstáculos |
+| `pkg_sensores` | GPS y finales de carrera |
+| `pkg_actuadores` | Motores, cuchilla y buzzer |
+| `pkg_bringup` | Inicio coordinado de los nodos |
 
-Entre sus funciones se incluyen:
+## Tecnologías
 
-- Control de actuadores
-- Comunicación con el ESP32
-- Procesamiento de sensores
-- Navegación autónoma
-- Navegación perimetral
-- Navegación mediante líneas paralelas
-- Seguimiento GPS
-- Cerco virtual
-- Integración de visión artificial
-- Inicio coordinado de los nodos mediante ROS2
-
-### Aplicación Flutter
-
-La aplicación permite supervisar y controlar el robot de forma remota.
-
-Incluye funciones como:
-
-- Control manual
-- Selección de modos de operación
-- Visualización de sensores
-- Estado general del robot
-- Visualización de posición GPS
-- Configuración
-- Cerco virtual
-- Visualización de cámara
-
-La comunicación entre la aplicación y el sistema se realiza mediante WebSocket.
-
-### Visión Artificial
-
-El sistema de visión procesa las imágenes obtenidas por la cámara del robot.
-
-Se desarrollaron modelos para:
-
-- Detección de obstáculos
-- Identificación de áreas con pasto y sin pasto
-
-Los modelos fueron entrenados y posteriormente exportados para su ejecución en la Raspberry Pi.
-
-## Tecnologías utilizadas
-
-- ESP32
-- Raspberry Pi
-- ROS2
-- C++
-- Python
-- PlatformIO
-- Flutter
-- Dart
-- OpenCV
-- YOLO
-- TensorFlow Lite
-- GPS
-- WebSocket
-- Visión artificial
-- Sistemas embebidos
-
-## Flujo general del sistema
-
-`Aplicación → Raspberry Pi / ROS2 → ESP32 → Actuadores y sistema de corte`
-
-Sistema de percepción:
-
-`Cámara → Visión Artificial → Raspberry Pi → Navegación y toma de decisiones`
+| Área | Herramientas |
+|---|---|
+| Alto nivel | ROS 2, Python, rosbridge |
+| Firmware | C++, Arduino, PlatformIO |
+| Visión | YOLOv8, TensorFlow Lite, OpenCV, Roboflow |
+| Aplicación | Flutter, Dart, OpenStreetMap |
+| Hardware | Raspberry Pi 4, ESP32, GPS NEO-M8, MPU6050, HC-SR04, motor brushless |
 
 ## Estructura del repositorio
 
-~~~text
+```text
 autonomous-lawn-mower-robot/
-├── app/
-├── docs/
-│   └── Project_Report.ipynb
-├── firmware/
+├── app/                    Aplicación móvil (Flutter)
+├── firmware/               Firmware modular del ESP32 (PlatformIO)
 │   ├── include/
-│   ├── src/
-│   └── platformio.ini
-├── raspberry-pi/
+│   └── src/
+├── raspberry-pi/           Nodos ROS 2
 │   ├── pkg_actuadores/
 │   ├── pkg_bringup/
 │   ├── pkg_esp32_bridge/
@@ -117,57 +71,39 @@ autonomous-lawn-mower-robot/
 │   ├── pkg_sensores/
 │   └── pkg_vision/
 ├── vision/
-│   ├── models/
-│   └── training-models/
-├── LICENSE
-└── README.md
-~~~
+│   ├── models/             Modelos TensorFlow Lite
+│   └── training-models/    Modelos entrenados (.pt)
+├── docs/Project_Report.ipynb
+└── media/
+```
 
-## Firmware
+## Puesta en marcha
 
-El código correspondiente al ESP32 se encuentra en:
+1. **Firmware:** abrir `firmware/` con PlatformIO y cargarlo al ESP32.
+2. **Raspberry Pi:** integrar los nodos de `raspberry-pi/` en un workspace de ROS 2 e iniciarlos con `robot_bringup.launch.py`.
+3. **Aplicación:** abrir `app/` con Flutter y configurar la IP del robot desde la pantalla de configuración.
 
-`firmware/`
+## Resultados
 
-Incluye módulos independientes para el control de motores, sensores, seguridad, batería, sistema de corte y comunicación con la Raspberry Pi.
-
-## Raspberry Pi
-
-Los paquetes y nodos ROS2 se encuentran en:
-
-`raspberry-pi/`
-
-El software está organizado por funcionalidades de navegación, sensores, actuadores, visión y comunicación con el ESP32.
-
-## Aplicación
-
-El código de la aplicación Flutter se encuentra en:
-
-`app/`
-
-## Visión Artificial
-
-Los nodos y modelos utilizados para la percepción del entorno se encuentran en:
-
-`vision/`
+- Prototipo de 420 × 480 mm y aproximadamente 7 kg, con tracción diferencial.
+- Los cuatro modos de navegación se probaron sobre el robot real.
+- La exportación de los modelos a TensorFlow Lite redujo la latencia de la visión en la Raspberry Pi.
+- La detección de obstáculos por cámara se visualiza en la aplicación.
 
 ## Documentación
 
-La documentación técnica del proyecto se encuentra en:
-
-`docs/Project_Report.ipynb`
+- [Informe completo del proyecto (Jupyter Notebook)](docs/Project_Report.ipynb)
+- [Video de demostración de la aplicación](https://www.youtube.com/watch?v=RoeXswWy8GY)
 
 ## Autores
 
-Victor Gabriel Curiel Gonzalez 
-Judith Giselle Jacquet Boschi  
-Fabrizzio Sebastian Bianchini Morel  
-Ximena Lujan Quenhan Riveros  
+- Victor Gabriel Curiel Gonzalez
+- Judith Giselle Jacquet Boschi
+- Fabrizzio Sebastian Bianchini Morel
+- Ximena Lujan Quenhan Riveros
 
-Universidad Nacional de Asunción  
-Facultad de Ingeniería  
-Ingeniería Mecatrónica
+Ingeniería Mecatrónica, Facultad de Ingeniería, Universidad Nacional de Asunción (FIUNA).
 
 ## Licencia
 
-Este proyecto está distribuido bajo la licencia MIT.
+Distribuido bajo la licencia [MIT](LICENSE).
